@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pavoučák</title>
+<meta name="theme-color" content="#e8322a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<div id="root">
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div class="pill" id="hearts" aria-label="Životy"></div>
+    <div class="pill">⭐ <b id="starCount">0</b></div>
+  </div>
+  <div class="pill lvl" id="levelName"></div>
+  <button id="btnPause" aria-label="Pauza">⏸</button>
+</div>
+
+<div id="touch" aria-hidden="true">
+  <div id="padLR"><div class="tbtn" data-d="-1">◀</div><div class="tbtn" data-d="1">▶</div></div>
+  <div id="padWeb" class="tbtn"><svg viewBox="-20 -20 40 40" width="58" height="58"><g fill="none" stroke="#1d1b2c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-17 0H17M0-17V17M-12-12L12 12M-12 12L12-12"/>
+    <polygon points="6,0 4.24,4.24 0,6 -4.24,4.24 -6,0 -4.24,-4.24 0,-6 4.24,-4.24"/>
+    <polygon points="11,0 7.78,7.78 0,11 -7.78,7.78 -11,0 -7.78,-7.78 0,-11 7.78,-7.78"/>
+    <polygon points="16,0 11.31,11.31 0,16 -11.31,11.31 -16,0 -11.31,-11.31 0,-16 11.31,-11.31"/>
+  </g></svg></div>
+  <div id="padJump" class="tbtn">▲</div>
+</div>
+
+<div id="banner"></div>
+
+<section id="menu" class="overlay">
+  <div class="panel">
+    <h1>Pavoučák</h1>
+    <p class="ask">Za koho chceš hrát?</p>
+    <div class="cards">
+      <button class="card" data-hero="0" data-focus><canvas width="150" height="130"></canvas><b>Pavoučák</b><span>Rychlé pavučiny</span></button>
+      <button class="card" data-hero="1"><canvas width="150" height="130"></canvas><b>Pavoučice</b><span>Skáče nejvýš</span></button>
+    </div>
+    <p class="keys">Chytej padouchy do pavučiny!<br><kbd>←</kbd> <kbd>→</kbd> běh &nbsp; <kbd>mezerník</kbd> skok &nbsp; <kbd>X</kbd> pavučina</p>
+    <a class="allgames" href="../">← Všechny hry</a>
+  </div>
+</section>
+
+<section id="pause" class="overlay hidden">
+  <div class="panel">
+    <h2>Pauza</h2>
+    <button class="big" id="btnResume" data-focus>▶ Hrát dál</button>
+    <button class="big alt" id="btnSound">🔊 Zvuk zapnutý</button>
+    <button class="big alt" id="btnChoose">Vybrat postavičku</button>
+    <a class="allgames" href="../">← Všechny hry</a>
+  </div>
+</section>
+
+<section id="end" class="overlay hidden">
+  <div class="panel">
+    <h2 id="endTitle"></h2>
+    <canvas id="endPic" width="220" height="130"></canvas>
+    <p id="endText"></p>
+    <button class="big" id="endPrimary" data-focus></button>
+    <button class="big alt" id="endChoose">Vybrat postavičku</button>
+    <a class="allgames" href="../">← Všechny hry</a>
+  </div>
+</section>
+</div>
+
+<script src="js/game.js?v=1"></script>
+</body>
+</html>
