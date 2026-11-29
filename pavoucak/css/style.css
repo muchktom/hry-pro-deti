@@ -54,15 +54,29 @@ h1{font-size:clamp(34px,7.5vw,52px);color:#ff4338}
 h2{font-size:clamp(30px,6vw,42px);color:#ffd21f}
 .ask{margin:8px 0 10px;font-size:22px;font-weight:800}
 .cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.card{--c:#e8322a;--cd:#a51f1f;display:flex;flex-direction:column;align-items:center;width:168px;padding:8px 6px 10px;background:#fff;border:5px solid var(--c);border-radius:24px;
+.card{--c:#e8322a;--cd:#a51f1f;display:flex;flex-direction:column;align-items:center;width:184px;padding:8px 6px 10px;background:#fff;border:5px solid var(--c);border-radius:24px;
   box-shadow:0 7px 0 var(--cd);font-family:var(--font);color:var(--ink);cursor:pointer;touch-action:manipulation;transition:transform .1s}
 .card[data-hero="1"]{--c:#ff4fa0;--cd:#c02a72}
 .card canvas{width:150px;height:130px}
-.card b{font-size:24px;line-height:1.1}
+.card b{font-size:23px;line-height:1.1;white-space:nowrap}
 .card span{font-size:16px;font-weight:600;color:var(--cd)}
 .card:active{transform:translateY(5px);box-shadow:0 2px 0 var(--cd)}
 .card:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
 @media (hover:hover){.card:hover{transform:translateY(-3px) rotate(-1.5deg)}}
+.diff{display:flex;gap:10px;margin:14px 0 0}
+.dbtn{min-width:130px;min-height:64px;padding:4px 16px;font-family:var(--font);font-size:21px;font-weight:800;color:var(--ink);background:#fff;
+  border:4px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);cursor:pointer;touch-action:manipulation;opacity:.6}
+.dbtn[aria-pressed="true"]{background:#ffd21f;opacity:1}
+.dbtn[data-diff="hard"][aria-pressed="true"]{background:var(--red);color:#fff}
+.dbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.dbtn:focus-visible{outline:5px solid #ffd21f;outline-offset:3px}
+#webPill{display:flex;align-items:center;gap:6px;padding:0 12px}
+#webPill svg{flex:none}
+#webDots{display:flex;gap:4px}
+#webDots i{display:block;width:13px;height:13px;border-radius:50%;border:2.5px solid #b9bccb;background:transparent}
+#webDots i.on{background:var(--red);border-color:var(--ink)}
+#webPill.blink{animation:blink .5s ease-out}
+@keyframes blink{0%,60%{background:#ff8a80}100%{background:rgba(255,255,255,.88)}}
 .keys{margin:12px 0 0;font-size:16px;font-weight:600;color:#555}
 kbd{display:inline-block;border:2px solid var(--ink);border-bottom-width:4px;border-radius:7px;padding:0 6px;font-family:var(--font);font-weight:800;background:#f3f3f8}
 body.touch .keys kbd,body.touch .keys br{display:none}
@@ -82,10 +96,12 @@ body.touch .keys::before{content:"Chytej padouchy do pavučiny!";font-size:18px}
 @media (max-height:520px){
   .panel{padding:10px 16px 12px}
   h1{font-size:32px}h2{font-size:28px}
-  .ask{margin:4px 0 6px;font-size:18px}
-  .card{width:140px;padding:4px 4px 6px}
-  .card canvas{width:112px;height:97px}
-  .card b{font-size:20px}.card span{font-size:14px}
+  .ask{display:none}
+  .cards{margin-top:6px}
+  .card{width:160px;padding:2px 4px 6px}
+  .card canvas{width:104px;height:90px}
+  .card b{font-size:19px}.card span{font-size:14px}
+  .diff{margin-top:8px}.dbtn{min-height:52px;font-size:18px}
   .keys{margin-top:6px}
   .allgames{margin-top:8px;padding:6px 16px}
   #endPic{height:90px;width:152px}

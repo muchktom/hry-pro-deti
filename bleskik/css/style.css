@@ -58,9 +58,12 @@ h2{font-size:clamp(30px,6vw,42px);color:#ffd21f}
 kbd{display:inline-block;border:2px solid var(--ink);border-bottom-width:4px;border-radius:7px;padding:0 6px;font-family:var(--font);font-weight:800;background:#f3f3f8}
 body.touch .keys kbd,body.touch .keys br{display:none}
 body.touch .keys{font-size:0}
-body.touch .keys::before{content:"Skoč na roboty Doktora Brejlouna!";font-size:18px}
-.rotate{display:none;margin:8px 0 0;font-size:18px;font-weight:800;color:var(--blue-dark)}
-@media (orientation:portrait){body.touch .rotate{display:block}}
+body.touch .keys::before{content:"Skoč na roboty Doktora Robota!";font-size:18px}
+/* Phone held upright (or rotation locked): draw the whole game turned 90°, so it plays landscape when the phone is turned.
+   #root becomes the containing block for all the position:fixed children. */
+#root{position:fixed;top:0;left:0;width:100%;height:100%}
+body.rot #root{width:var(--rw);height:var(--rh);transform-origin:0 0;transform:translateX(var(--rh)) rotate(90deg)}
+body.rot .overlay{touch-action:pan-x}
 .big{display:block;min-width:240px;min-height:64px;margin:8px 0 0;padding:6px 22px;font-family:var(--font);font-size:24px;font-weight:800;color:#fff;
   background:var(--blue);border:4px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);cursor:pointer;touch-action:manipulation}
 .big.alt{background:#fff;color:var(--ink);font-size:20px;min-height:64px}

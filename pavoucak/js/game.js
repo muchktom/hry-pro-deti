@@ -1,5 +1,5 @@
 'use strict';
-// Pavoučák – 2D skákačka po střechách města. Plain canvas, no libraries.
+// Pavoučí muž – 2D skákačka po střechách města. Plain canvas, no libraries.
 (() => {
 const INK = '#1d1b2c';
 const G = 2000;          // gravity, px/s²
@@ -7,10 +7,11 @@ const GROUND = 400;      // lowest roof line (world y grows downwards)
 const PI = Math.PI, TAU = PI * 2;
 
 const HEROES = [
-  { name: 'Pavoučák', suit: '#e8322a', web: '#8f140e', legs: '#2a5bd7', boot: '#e8322a', hood: null, emblem: INK,
-    speed: 420, jump: 880, zip: 800, cool: 0.2, range: 560 },
-  { name: 'Pavoučice', suit: '#f4f4fb', web: '#ff4fa0', legs: '#3b3b52', boot: '#ff4fa0', hood: '#ff4fa0', emblem: '#ff4fa0',
-    speed: 420, jump: 960, zip: 880, cool: 0.3, range: 470 },
+  // cool/range: easy mode (auto-aim, hold to fire). hard: { cool, range, ammo, refill } – aim yourself, limited web tank
+  { name: 'Pavoučí muž', suit: '#e8322a', web: '#8f140e', legs: '#2a5bd7', boot: '#e8322a', hood: null, emblem: INK,
+    speed: 420, jump: 880, zip: 800, cool: 0.2, range: 560, hard: { cool: 0.3, range: 440, ammo: 6, refill: 1.1 } },
+  { name: 'Pavoučí dívka', suit: '#f4f4fb', web: '#ff4fa0', legs: '#3b3b52', boot: '#ff4fa0', hood: '#ff4fa0', emblem: '#ff4fa0',
+    speed: 420, jump: 960, zip: 880, cool: 0.3, range: 470, hard: { cool: 0.4, range: 380, ammo: 5, refill: 1.0 } },
 ];
 
 const THEMES = [
@@ -23,9 +24,9 @@ const THEMES = [
 ];
 
 const BOSSES = [
-  { name: 'Baron Kouřík', coat: '#7b3fbf', hat: 'top', pod: '#9aa3b5', skin: '#ffd9b0' },
+  { name: 'Baron Kouř', coat: '#7b3fbf', hat: 'top', pod: '#9aa3b5', skin: '#ffd9b0' },
   { name: 'Kapitán Bláto', coat: '#8a5a2b', hat: 'cap', pod: '#7fb069', skin: '#f2c9a0' },
-  { name: 'Profesor Šroubek', coat: '#2f9e6e', hat: 'goggles', pod: '#c0c8d8', skin: '#ffe0c0' },
+  { name: 'Profesor Šroub', coat: '#2f9e6e', hat: 'goggles', pod: '#c0c8d8', skin: '#ffe0c0' },
 ];
 
 // ---------- DOM ----------
@@ -66,6 +67,18 @@ function tryLandscape() {
   } catch (e) { /* not allowed – the rotated layout still works */ }
 }
 
+// ---------- Difficulty (remembered per device) ----------
+let hard = false;
+try { hard = localStorage.getItem('pavoucak-obtiznost') === 'tezka'; } catch (e) { /* storage blocked */ }
+function setDifficulty(h) {
+  hard = h;
+  try { localStorage.setItem('pavoucak-obtiznost', h ? 'tezka' : 'lehka'); } catch (e) { /* storage blocked */ }
+  document.querySelectorAll('.dbtn').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.diff === 'hard') === h)));
+}
+document.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => { audio(); setDifficulty(b.dataset.diff === 'hard'); }));
+setDifficulty(hard);
+const ENEMY_HP = { zlodej: 1, strelec: 2, skokan: 2, dron: 1 };     // web hits needed in hard mode
+
 // ---------- Sound ----------
 let AC = null, muted = false;
 function audio() {
@@ -89,10 +102,11 @@ const sfx = {
   zip: () => { tone(500, 1500, 0.16, 'triangle', 0.06); tone(2200, 900, 0.08, 'triangle', 0.03, 0.02); },
   web: () => { tone(2400, 700, 0.09, 'triangle', 0.05); tone(1200, 400, 0.06, 'square', 0.02, 0.01); },
   catch: () => { tone(520, 1040, 0.12, 'triangle', 0.07); tone(1040, 1560, 0.12, 'triangle', 0.06, 0.1); },
-  star: () => { tone(1320, 1320, 0.07, 'triangle', 0.07); tone(1760, 1760, 0.1, 'triangle', 0.07, 0.06); },
   hurt: () => tone(440, 110, 0.4, 'sawtooth', 0.07),
   goo: () => tone(220, 110, 0.18, 'sawtooth', 0.04),
   splat: () => tone(300, 120, 0.1, 'triangle', 0.06),
+  ping: () => { tone(1800, 2400, 0.08, 'triangle', 0.05); tone(2400, 1800, 0.1, 'triangle', 0.04, 0.06); },
+  empty: () => tone(180, 140, 0.08, 'square', 0.04),
   rescue: () => tone(300, 1000, 0.35, 'triangle', 0.07),
   spring: () => tone(220, 1100, 0.3, 'triangle', 0.09),
   check: () => { tone(660, 660, 0.1, 'square', 0.05); tone(990, 990, 0.15, 'square', 0.05, 0.1); },
@@ -357,7 +371,7 @@ function person(c, o) {
 }
 
 function drawItem(c, type) {
-  if (type === 'zlodej') {                 // sack of stolen stars
+  if (type === 'zlodej') {                 // sack of stolen loot
     ell(c, 0, 0, 13, 12, '#c79a5b');
     poly(c, [-5, -11, 0, -17, 5, -11], '#c79a5b', 2.5);
     c.save(); starPath(c, 0, 1, 6, 2.8); c.fillStyle = '#ffd21f'; c.fill(); c.restore();
@@ -424,6 +438,14 @@ function drawEnemy(c, e, t) {
     ell(c, 9, -17, 7, 7, '#2c2c38', 2.5);
     ell(c, 10, -17, 3.5, 3.5, caught ? '#888' : (Math.floor(t * 4) % 2 ? '#ff4d4d' : '#ff9a9a'), 0);
   }
+  if (!caught && e.wraps) {                  // tangled by earlier hits
+    c.lineCap = 'round';
+    const top = e.type === 'dron' ? -26 : -44, bot = e.type === 'dron' ? -4 : -8, lift = e.type === 'skokan' ? -22 : 0;
+    for (let i = 0; i < e.wraps * 2; i++) {
+      const y1 = lift + top + (i * 13) % (bot - top), y2 = y1 + 10;
+      line(c, -15, y1, 15, y2, 4); line(c, -15, y1, 15, y2, 2, '#fff');
+    }
+  }
   if (caught) {
     if (e.type === 'dron') cocoon(c, 0, -15, 26, 17);
     else cocoon(c, 1, -21, 16, 19);
@@ -488,6 +510,14 @@ function drawBoss(c, b, t, lookX, cfg) {
   c.beginPath(); c.arc(0, 0, 50, 0, PI); c.closePath(); c.fillStyle = cfg.pod; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
   rrect(c, -56, -7, 112, 13, 6); c.fillStyle = '#e8eef5'; c.fill(); c.stroke();
   for (let i = -2; i <= 2; i++) ell(c, i * 18, 22, 4, 4, caught ? '#888' : (Math.floor(t * 4) + i) % 3 === 0 ? '#ff4d4d' : '#ffe14d', 2);
+  if (b.shield) {                                // hard mode bubble shield
+    c.globalAlpha = 0.3 + Math.sin(t * 6) * 0.08;
+    ell(c, 0, -30, 84, 88, '#9fe6ff', 0);
+    c.globalAlpha = 0.85;
+    c.beginPath(); c.ellipse(0, -30, 84, 88, 0, 0, TAU); c.lineWidth = 4; c.strokeStyle = '#e8fbff'; c.stroke();
+    c.beginPath(); c.arc(-30, -78, 22, PI * 1.1, PI * 1.5); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke();
+    c.globalAlpha = 1;
+  }
   if (caught) {
     cocoon(c, 0, -4, 60, 46);
     for (let i = 0; i < 3; i++) {
@@ -503,7 +533,7 @@ function buildLevel(n) {
   const r = mulberry32(11 + n * 977);
   const pick = a => a[Math.floor(r() * a.length)];
   const th = THEMES[n];
-  const L = { n, theme: th, boss: BOSSES[n], solids: [], plats: [], stars: [], enemies: [], springs: [], checks: [], deco: [], hearts: [] };
+  const L = { n, theme: th, boss: BOSSES[n], solids: [], plats: [], enemies: [], springs: [], checks: [], deco: [], hearts: [] };
   const roof = (x, w, y) => {
     const s = { x, y, w, h: 3000, col: pick(th.bld), seed: Math.floor(r() * 1e5) };
     L.solids.push(s);
@@ -512,9 +542,11 @@ function buildLevel(n) {
     }
     return s;
   };
-  const star = (x, y) => L.stars.push({ x, y, taken: false, ph: r() * 6 });
+  let lastHeart = 0;                       // keep extra lives spread out: about one per 1800 px
+  const heart = (x, y) => { if (x - lastHeart < 1300) return; lastHeart = x; L.hearts.push({ x, y, taken: false, ph: r() * 6 }); };
   const enemy = (type, x, gy, x0, x1) => {
-    const e = { type, x, y: gy, gy, x0, x1, vx: 0, vy: 0, t: r() * 6, face: -1, squash: 0, caught: false, gone: false, ct: 0, fire: 1.2 };
+    const e = { type, x, y: gy, gy, x0, x1, vx: 0, vy: 0, t: r() * 6, face: -1, squash: 0, caught: false, gone: false, ct: 0, fire: 1.2,
+      hp: hard ? ENEMY_HP[type] : 1, wraps: 0, slowT: 0 };
     if (type === 'zlodej') e.vx = -(65 + n * 15);
     if (type === 'dron') { e.vx = -(70 + n * 15); e.baseY = gy - 110 - r() * 40; e.y = e.baseY; }
     if (type === 'skokan') { e.vx = -(55 + n * 12); e.hopT = r(); }
@@ -522,7 +554,6 @@ function buildLevel(n) {
   };
   L.solids.push({ x: -400, y: -3000, w: 200, h: 6000, wall: true });
   roof(-200, 1000, GROUND);
-  for (let i = 0; i < 5; i++) star(380 + i * 50, GROUND - 45);
   const pool = [
     ['zlodej', 'zlodej', 'strelec', 'dron', 'zlodej'],
     ['zlodej', 'strelec', 'dron', 'skokan', 'zlodej'],
@@ -536,51 +567,41 @@ function buildLevel(n) {
     const prevH = h;
     const opts = (gap ? [h - 55, h, h + 60, h + 110] : [h - 60, h + 60]).filter(v => v >= GROUND - 160 && v <= GROUND);
     h = opts.length ? pick(opts) : GROUND;
-    if (gap) {
-      const top = Math.min(prevH, h);
-      for (let i = -1; i <= 1; i++) star(x + gap / 2 + i * 44, top - 85 - (i === 0 ? 30 : 0));
-    }
+    // now and then a heart floats above a gap: you have to jump for it
+    if (gap && x - lastHeart > 1800) heart(x + gap / 2, Math.min(prevH, h) - 120);
     x += gap;
     const w = 420 + Math.floor(r() * 380);
     roof(x, w, h);
     if (cps.length && x > cps[0]) { cps.shift(); L.checks.push({ x: x + 70, y: h, on: false }); }
-    let kind = pick(['enemy', 'enemy', 'plat', 'spring', 'stars', 'enemy']);
+    let kind = pick(['enemy', 'enemy', 'plat', 'spring', 'open', 'enemy']);
     if (kind === last && kind !== 'enemy') kind = 'enemy';
     last = kind;
     const a = x + 140, b = x + w - 60;
     if (kind === 'enemy') {
       const cnt = 1 + (r() < 0.2 + n * 0.2 ? 1 : 0);
       for (let i = 0; i < cnt; i++) enemy(pick(pool), a + (b - a) * (0.35 + i * 0.45), h, x + 30, x + w - 30);
-      for (let i = 0; i < 3; i++) star(a - 40 + i * 45, h - 45);
     } else if (kind === 'plat') {
       const px = x + w * 0.2;
       L.plats.push({ x: px, y: h - 125, w: 170 });
-      for (let i = 0; i < 4; i++) star(px + 25 + i * 40, h - 165);
       if (r() < 0.65) {
         L.plats.push({ x: px + 180, y: h - 240, w: 160 });
-        for (let i = 0; i < 3; i++) star(px + 210 + i * 50, h - 280);
-        if (r() < 0.35) L.hearts.push({ x: px + 260, y: h - 330, taken: false });
+        if (r() < 0.5) heart(px + 260, h - 290);
       }
       if (r() < 0.4 + n * 0.25) enemy(pick(pool), x + w * 0.8, h, x + w * 0.5, x + w - 30);
     } else if (kind === 'spring') {
       const sx = x + w * 0.3;
       L.springs.push({ x: sx, y: h, t: 0 });
-      for (let i = 0; i < 4; i++) star(sx, h - 120 - i * 55);
       L.plats.push({ x: sx + 70, y: h - 320, w: 200 });
-      for (let i = 0; i < 5; i++) star(sx + 95 + i * 38, h - 360);
+      if (r() < 0.5) heart(sx + 170, h - 370);
       if (r() < 0.5) enemy(pick(pool), x + w * 0.75, h, x + w * 0.55, x + w - 30);
     } else {
-      for (let i = 0; i < 7; i++) star(a + i * 45, h - 50 - Math.sin(i / 6 * PI) * 100);
       if (n > 0) enemy(pick(pool), x + w * 0.85, h, x + w * 0.6, x + w - 30);
     }
     x += w;
   }
   // a last small gap, then the long roof with the boss arena
-  const top = Math.min(h, GROUND);
-  for (let i = -1; i <= 1; i++) star(x + 50 + i * 40, top - 85 - (i === 0 ? 30 : 0));
   x += 100;
   roof(x, 2400, GROUND);
-  for (let i = 0; i < 6; i++) star(x + 80 + i * 45, GROUND - 45);
   L.arenaX0 = x + 500; L.arenaX1 = L.arenaX0 + 1100; L.end = x + 2400;
   L.checks.push({ x: x + 60, y: GROUND, on: false });
   L.solids.push({ x: L.end, y: -3000, w: 300, h: 6000, wall: true });
@@ -598,28 +619,28 @@ function solidAt(L, x) {
 }
 
 // ---------- State ----------
-const S = { mode: 'menu', hero: HEROES[0], heroIdx: 0, level: 0, lv: null, p: null, camX: 0, camY: 0, stars: 0, total: 0, lifeStars: 0,
-  hearts: 3, parts: [], loose: [], bombs: [], webs: [], goos: [], boss: null, locked: false, cp: null, t: 0, overT: 0 };
+const S = { mode: 'menu', hero: HEROES[0], heroIdx: 0, level: 0, lv: null, p: null, camX: 0, camY: 0, caught: 0, total: 0,
+  hearts: 3, parts: [], bombs: [], webs: [], goos: [], boss: null, locked: false, cp: null, t: 0, overT: 0 };
 
 function newPlayer(x, y) {
   return { x, y, prevY: y, vx: 0, vy: 0, w: 28, h: 52, face: 1, onGround: true, coyote: 0, buffer: 0, jumping: false, spring: false,
-    zipUsed: false, zipT: 0, zipA: null, cool: 0, wantWeb: 0, shootT: 0, rescueT: 0, safe: { x, y },
+    zipUsed: false, zipT: 0, zipA: null, cool: 0, wantWeb: 0, shootT: 0, rescueT: 0, safe: { x, y }, ammo: S.hero.hard.ammo,
     inv: 0, hurtT: 0, t: 0, ph: 0, dead: false };
 }
-function newBoss(n) { const hp = 5 + n * 2; return { x: 0, y: -400, hp, max: hp, state: 'wait', t: 0, inv: 0, dir: -1, drops: 0, done: false, dx: 0 }; }
+function newBoss(n) { const hp = (hard ? 6 : 5) + n * 2; return { x: 0, y: -400, hp, max: hp, state: 'wait', t: 0, inv: 0, dir: -1, drops: 0, done: false, dx: 0 }; }
 
 function startGame(i) {
   audio();
   tryLandscape();
   S.heroIdx = i; S.hero = HEROES[i];
-  S.hearts = 3; S.total = 0; S.lifeStars = 0;
+  S.hearts = 3; S.total = 0;
   startLevel(0);
 }
 function startLevel(n) {
   S.level = n; S.lv = buildLevel(n);
-  S.stars = 0; S.hearts = Math.max(S.hearts, 3);
+  S.caught = 0; S.hearts = Math.max(S.hearts, 3);
   S.cp = { x: 80, y: GROUND }; S.locked = false; S.boss = newBoss(n);
-  S.bombs = []; S.parts = []; S.loose = []; S.webs = []; S.goos = [];
+  S.bombs = []; S.parts = []; S.webs = []; S.goos = [];
   spawnPlayer();
   setMode('play');
   banner(`${n + 1}. ${S.lv.theme.name}`);
@@ -633,7 +654,7 @@ function spawnPlayer() {
 function retry() {
   S.hearts = 3;
   if (!S.boss.done) { S.boss = newBoss(S.level); S.locked = false; S.bombs = []; }
-  S.loose = []; S.webs = []; S.goos = [];
+  S.webs = []; S.goos = [];
   spawnPlayer(); setMode('play');
 }
 
@@ -660,7 +681,17 @@ function banner(txt) {
 }
 function updateHud() {
   $('hearts').textContent = '❤️'.repeat(Math.max(0, S.hearts)) || '–';
-  $('starCount').textContent = S.stars;
+  updateAmmo(true);
+}
+// web tank (hard mode only): one dot per shot
+let ammoShown = -1;
+function updateAmmo(force) {
+  $('webPill').classList.toggle('hidden', !hard);
+  if (!hard || !S.p) return;
+  const n = Math.floor(S.p.ammo + 1e-6), max = S.hero.hard.ammo;
+  if (n === ammoShown && !force) return;
+  ammoShown = n;
+  $('webDots').innerHTML = '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(max - n);
 }
 
 function showEnd(kind) {
@@ -673,13 +704,13 @@ function showEnd(kind) {
     pic.setTransform(1.6, 0, 0, 1.6, 0, 0); drawHero(pic, S.hero, 68, 76, { face: 1, t: 0, mode: 'hurt' });
     setMode('over');
   } else {
-    S.total += S.stars;
+    S.total += S.caught;
     const last = S.level >= THEMES.length - 1;
     $('endTitle').textContent = last ? 'Hurá! Město je v bezpečí!' : 'Hurá!';
-    $('endText').textContent = last ? `Všichni padouši jsou chycení! ⭐ ${S.total}` : `${S.lv.boss.name} je chycený! ⭐ ${S.stars}`;
+    $('endText').textContent = last ? `Město je v bezpečí! Chycení padouši: ${S.total}` : `${S.lv.boss.name} je chycený! Chycení padouši: ${S.caught}`;
     $('endPrimary').textContent = last ? '↻ Hrát znovu' : 'Další úroveň ▶';
     pic.setTransform(1.6, 0, 0, 1.6, 0, 0);
-    for (const [sx, sy] of [[24, 30], [114, 30]]) { pic.save(); pic.translate(sx, sy); starPath(pic, 0, 0, 13, 6); pic.fillStyle = '#ffd21f'; pic.fill(); pic.lineWidth = 2.5; pic.strokeStyle = INK; pic.stroke(); pic.restore(); }
+    for (const [sx, sy] of [[24, 30], [114, 30]]) { heartPath(pic, sx, sy + 4, 1.4); pic.fillStyle = '#ff4d6d'; pic.fill(); pic.lineWidth = 2.5; pic.strokeStyle = INK; pic.stroke(); }
     drawHero(pic, S.hero, 66, 78, { face: 1, t: 0, mode: 'zip' });
     setMode(last ? 'win' : 'clear');
   }
@@ -699,7 +730,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 function toMenu() {
   S.lv = buildLevel(0); S.p = null; S.camX = 0; S.camY = GROUND + 90 - viewH;
-  S.parts = []; S.bombs = []; S.loose = []; S.webs = []; S.goos = [];
+  S.parts = []; S.bombs = []; S.webs = []; S.goos = [];
   setMode('menu');
 }
 
@@ -713,14 +744,6 @@ function hurt() {
   updateHud();
 }
 
-function addStar() {
-  S.stars++; S.lifeStars++;
-  if (S.lifeStars >= 50) {
-    S.lifeStars = 0;
-    if (S.hearts < 5) { S.hearts++; sfx.life(); banner('+1 ❤️'); }
-  }
-  updateHud();
-}
 
 function puff(x, y, n = 8, col = '#fff') {
   for (let i = 0; i < n; i++) {
@@ -732,12 +755,6 @@ function sparkle(x, y) {
   for (let i = 0; i < 5; i++) {
     const a = rand(0, TAU);
     S.parts.push({ k: 'spark', x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: 0.4, max: 0.4 });
-  }
-}
-function spill(x, y, n) {
-  for (let i = 0; i < n; i++) {
-    const a = -PI / 2 + (i / Math.max(1, n - 1) - 0.5) * 1.6;
-    S.loose.push({ x, y, vx: Math.cos(a) * 220, vy: Math.sin(a) * 320 - 200, t: 0 });
   }
 }
 
@@ -777,12 +794,12 @@ function targets() {
 }
 
 function shootWeb() {
-  const p = S.p, hero = S.hero;
+  const p = S.p, hero = S.hero, range = hard ? hero.hard.range : hero.range;
   const hx = p.x + p.face * 24, hy = p.y - 39;
   let best = null, bd = Infinity;
-  for (const tg of targets()) {
+  if (!hard) for (const tg of targets()) {
     const dx = tg.x - hx, dy = tg.y - hy;
-    if (dx * p.face < 8 || Math.abs(dx) > hero.range) continue;
+    if (dx * p.face < 8 || Math.abs(dx) > range) continue;
     if (Math.abs(dy) > Math.abs(dx) * 0.9 + 50) continue;
     const d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = { dx, dy }; }
@@ -790,16 +807,26 @@ function shootWeb() {
   const SP = 1000;
   let vx = p.face * SP, vy = 0;
   if (best) { const L = Math.hypot(best.dx, best.dy); vx = best.dx / L * SP; vy = best.dy / L * SP; }
-  S.webs.push({ x: hx, y: hy, vx, vy, life: hero.range / SP, max: hero.range / SP });
+  S.webs.push({ x: hx, y: hy, vx, vy, life: range / SP, max: range / SP });
   p.shootT = 0.2;
   sfx.web();
 }
+
+// a web hit: tough villains (hard mode) only get tangled and slowed until the last hit
+function webEnemy(e, dir) {
+  e.hp--;
+  if (e.hp <= 0) { catchEnemy(e, dir); return; }
+  e.wraps++; e.slowT = 1.6; e.fire = Math.max(e.fire, 1.2);
+  sfx.splat(); S.parts.push({ k: 'splat', x: e.x, y: e.y - 28, life: 0.4, max: 0.4 });
+}
+// hard mode: a bubble shield protects the boss while he flies high
+const bossShielded = () => hard && S.boss && ['enter', 'hover', 'up'].includes(S.boss.state);
 
 function catchEnemy(e, dir) {
   e.caught = true; e.ct = 0; e.vx = 0;
   if (e.type === 'skokan' && e.y < e.gy) e.vy = Math.min(e.vy, 0);
   S.parts.push({ k: 'item', item: e.type, x: e.x, y: e.y - 34, vx: dir * 170 + rand(-40, 40), vy: -460, rot: 0, vr: rand(-9, 9), life: 1.5, max: 1.5 });
-  spill(e.x, e.y - 30, e.type === 'zlodej' ? 4 : 2);
+  S.caught++;
   sfx.catch(); sparkle(e.x, e.y - 30);
 }
 
@@ -810,7 +837,7 @@ function hitBoss(fromX) {
   if (b.hp <= 0) {
     b.done = true; b.state = 'caught'; b.t = 0; b.ax = b.x; b.vy = 0;
     S.locked = false; S.bombs = []; S.goos = [];
-    spill(b.x, b.y - 30, 10);
+    S.caught++; for (let i = 0; i < 4; i++) sparkle(b.x + rand(-50, 50), b.y - 30 + rand(-40, 30));
     banner('Mám tě!');
   }
   return true;
@@ -844,7 +871,16 @@ function updPlayer(dt) {
   p.vy += G * dt;
   if (p.vy > 1100) p.vy = 1100;
 
-  if (ctl && (held('web') || p.wantWeb > 0) && p.cool <= 0) { shootWeb(); p.cool = hero.cool; p.wantWeb = 0; }
+  if (hard) {
+    // one web per press, from a tank that slowly refills
+    p.ammo = Math.min(hero.hard.ammo, p.ammo + hero.hard.refill * dt * (p.cool > 0 ? 0 : 1));
+    if (ctl && p.wantWeb > 0 && p.cool <= 0) {
+      p.wantWeb = 0;
+      if (p.ammo >= 1) { p.ammo -= 1; shootWeb(); p.cool = hero.hard.cool; }
+      else { sfx.empty(); $('webPill').classList.remove('blink'); void $('webPill').offsetWidth; $('webPill').classList.add('blink'); }
+    }
+    updateAmmo(false);
+  } else if (ctl && (held('web') || p.wantWeb > 0) && p.cool <= 0) { shootWeb(); p.cool = hero.cool; p.wantWeb = 0; }
 
   if (p.dead) { p.x += p.vx * dt; p.y += p.vy * dt; return; }
 
@@ -884,28 +920,23 @@ function updPlayer(dt) {
       p.y = sp.y - 20; p.vy = -1380; p.jumping = true; p.spring = true; p.zipUsed = false; p.onGround = false; sp.t = 0.3; sfx.spring();
     }
   }
-  // fell between houses: a web pulls the hero back up, no harm done
+  // fell between houses: costs a heart, then a web pulls the hero back up
   if (p.y > GROUND + 260) {
+    S.hearts--; updateHud();
+    if (S.hearts <= 0) { p.dead = true; p.vx = 0; p.vy = 0; S.overT = 1; sfx.over(); return; }
+    sfx.hurt();
     p.x = p.safe.x; p.y = p.safe.y; p.prevY = p.y; p.vx = 0; p.vy = 0;
-    p.inv = Math.max(p.inv, 1.2); p.rescueT = 0.6; p.zipUsed = false; sfx.rescue();
-    updateCam(0, false);
+    p.inv = Math.max(p.inv, 1.5); p.rescueT = 0.6; p.zipUsed = false; sfx.rescue();
   }
 
   p.ph += Math.abs(p.vx) * dt * 0.05;
 
-  // stars + hearts
+  // extra-life hearts (left in place while all 5 hearts are full)
   const cy = p.y - p.h / 2;
-  for (const st of lv.stars) {
-    if (!st.taken && Math.abs(st.x - p.x) < 28 && Math.abs(st.y - cy) < 38) { st.taken = true; addStar(); sfx.star(); sparkle(st.x, st.y); }
-  }
-  for (const st of S.loose) {
-    if (st.t > 0.35 && !st.gone && Math.abs(st.x - p.x) < 30 && Math.abs(st.y - cy) < 40) { st.gone = true; addStar(); sfx.star(); }
-  }
   for (const hh of lv.hearts) {
-    if (!hh.taken && Math.abs(hh.x - p.x) < 30 && Math.abs(hh.y - cy) < 40) {
-      hh.taken = true; sparkle(hh.x, hh.y);
-      if (S.hearts < 5) { S.hearts++; banner('+1 ❤️'); }
-      sfx.life(); updateHud();
+    if (!hh.taken && S.hearts < 5 && Math.abs(hh.x - p.x) < 32 && Math.abs(hh.y - cy) < 44) {
+      hh.taken = true; S.hearts++; banner('+1 ❤️'); sfx.life(); updateHud();
+      for (let i = 0; i < 3; i++) sparkle(hh.x + rand(-14, 14), hh.y + rand(-14, 14));
     }
   }
   // checkpoints
@@ -931,7 +962,10 @@ function updEnemies(dt) {
       if (e.ct > 2.4) { e.gone = true; puff(e.x, e.y - 20, 8); sparkle(e.x, e.y - 20); }
       continue;
     }
+    e.slowT = Math.max(0, e.slowT - dt);
+    const edt = e.slowT > 0 ? dt * 0.35 : dt;
     if (e.type === 'skokan') {
+      const dt = edt;
       e.hopT -= dt;
       e.squash = Math.max(0, e.squash - dt * 4);
       if (e.y >= e.gy && e.hopT <= 0) { e.vy = -560; e.hopT = 1 + Math.random() * 0.6; e.squash = 0; }
@@ -939,7 +973,7 @@ function updEnemies(dt) {
       if (e.y >= e.gy) { if (e.vy > 200) e.squash = 1; e.y = e.gy; e.vy = 0; }
       if (e.y < e.gy) e.x += e.vx * dt;
     } else if (e.type === 'dron') {
-      e.x += e.vx * dt;
+      e.x += e.vx * edt;
       e.y = e.baseY + Math.sin(e.t * 2.4) * 26;
     } else if (e.type === 'strelec') {
       const dx = p.x - e.x;
@@ -947,12 +981,12 @@ function updEnemies(dt) {
         e.face = dx < 0 ? -1 : 1;
         e.fire -= dt;
         if (e.fire <= 0) {
-          S.goos.push({ x: e.x + e.face * 34, y: e.y - 38, vx: e.face * (230 + lv.n * 30), life: 3 });
-          e.fire = 2.4 - lv.n * 0.3; sfx.goo();
+          S.goos.push({ x: e.x + e.face * 34, y: e.y - 38, vx: e.face * (230 + lv.n * 30 + (hard ? 70 : 0)), life: 3 });
+          e.fire = (hard ? 1.8 : 2.4) - lv.n * 0.3; sfx.goo();
         }
       } else e.fire = Math.max(e.fire, 0.9);
     } else {
-      e.x += e.vx * dt;
+      e.x += e.vx * edt;
     }
     if (e.x < e.x0) { e.x = e.x0; e.vx = Math.abs(e.vx); }
     if (e.x > e.x1) { e.x = e.x1; e.vx = -Math.abs(e.vx); }
@@ -979,11 +1013,14 @@ function updWebs(dt) {
     for (const e of lv.enemies) {
       if (e.caught || e.gone) continue;
       const bx = enemyBox(e);
-      if (w.x > bx.l - 10 && w.x < bx.r + 10 && w.y > bx.t - 10 && w.y < bx.b + 6) { catchEnemy(e, Math.sign(w.vx) || 1); w.gone = true; break; }
+      const pad = hard ? 2 : 10;
+      if (w.x > bx.l - pad && w.x < bx.r + pad && w.y > bx.t - pad && w.y < bx.b + 6) { webEnemy(e, Math.sign(w.vx) || 1); w.gone = true; break; }
     }
     if (w.gone) continue;
-    if (b && ['hover', 'down', 'sweep', 'up'].includes(b.state) && Math.hypot(w.x - b.x, w.y - (b.y - 25)) < 60) {
-      hitBoss(w.x); w.gone = true; S.parts.push({ k: 'splat', x: w.x, y: w.y, life: 0.5, max: 0.5 }); continue;
+    if (b && ['hover', 'down', 'sweep', 'up'].includes(b.state) && Math.hypot(w.x - b.x, w.y - (b.y - 25)) < (bossShielded() ? 80 : 60)) {
+      w.gone = true;
+      if (bossShielded()) { sfx.ping(); sparkle(w.x, w.y); continue; }       // bounces off the bubble
+      hitBoss(w.x); S.parts.push({ k: 'splat', x: w.x, y: w.y, life: 0.5, max: 0.5 }); continue;
     }
     for (const g of S.goos) if (!g.gone && Math.hypot(w.x - g.x, w.y - g.y) < 24) { g.gone = true; w.gone = true; sfx.splat(); puff(g.x, g.y, 6, '#aaff7a'); break; }
     if (w.gone) continue;
@@ -1019,7 +1056,7 @@ function updBoss(dt) {
       b.x += b.dir * (140 + lv.n * 25) * dt;
       if (b.x < a0 + 160) b.dir = 1; if (b.x > a1 - 160) b.dir = -1;
       b.y += (HY + Math.sin(b.t * 3) * 10 - b.y) * Math.min(1, dt * 4);
-      const nBombs = 2 + lv.n;
+      const nBombs = 2 + lv.n + (hard ? 1 : 0);
       if (b.drops < nBombs && b.t > 0.8 + b.drops * 0.9) { b.drops++; S.bombs.push({ x: b.x, y: b.y + 40, vy: 0 }); }
       if (b.t > 1.2 + nBombs * 0.9) go('down');
       break;
@@ -1048,7 +1085,9 @@ function updBoss(dt) {
   const cx = b.x, cy = b.y - 25, R = 52;
   const nx = clamp(cx, p.x - p.w / 2, p.x + p.w / 2), ny = clamp(cy, p.y - p.h, p.y);
   if ((nx - cx) ** 2 + (ny - cy) ** 2 < R * R) {
-    if (p.vy > 0 && p.y < cy) {
+    if (p.vy > 0 && p.y < cy && bossShielded()) {
+      p.vy = -620; p.jumping = true; p.spring = true; p.zipUsed = false; sfx.ping();
+    } else if (p.vy > 0 && p.y < cy) {
       if (hitBoss(p.x)) puff(p.x, p.y, 10, '#ffe14d');
       p.vy = -760; p.vx = (p.x < b.x ? -1 : 1) * 220; p.jumping = true; p.spring = true; p.zipUsed = false;
       if (!b.done) { go('up'); b.drops = 0; }
@@ -1086,13 +1125,6 @@ function updParts(dt) {
     if (q.k === 'item') { q.vy += 1200 * dt; q.rot += q.vr * dt; }
   }
   S.parts = S.parts.filter(q => q.life > 0);
-  for (const st of S.loose) {
-    st.t += dt; st.vy += 1300 * dt; st.x += st.vx * dt; st.y += st.vy * dt;
-    const gy = groundTopAt(S.lv, st.x);
-    if (gy != null && st.y > gy - 12 && st.y < gy + 30) { st.y = gy - 12; st.vy = -Math.abs(st.vy) * 0.5; st.vx *= 0.8; }
-    if (st.y > GROUND + 400) st.gone = true;
-  }
-  S.loose = S.loose.filter(st => !st.gone && st.t < 6);
   for (const sp of S.lv.springs) sp.t = Math.max(0, sp.t - dt);
 }
 
@@ -1165,7 +1197,7 @@ function drawBackground(th) {
   if (th.kind === 'noc') {
     ctx.fillStyle = '#fff';
     for (let i = 0; i < 60; i++) {
-      const sx = ((i * 137.5 - S.camX * 0.05) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20, sy = (i * 71) % Math.max(40, gS * 0.6);
+      const sx = ((i * 137.5 - S.camX * 0.05) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20, sy = (i * 71) % (viewH * 0.6);
       const tw = 1 + Math.sin(t * 2 + i) * 0.6;
       ctx.fillRect(sx, sy, tw * 1.6, tw * 1.6);
     }
@@ -1290,19 +1322,14 @@ function drawWorld() {
     if (c.on) { ctx.save(); ctx.beginPath(); ctx.moveTo(c.x + 2, c.y - 84); ctx.lineTo(c.x + 44, c.y - 74 + wv); ctx.lineTo(c.x + 2, c.y - 62); ctx.closePath(); ctx.clip(); webLines(ctx, c.x + 4, c.y - 73, 26, 'rgba(255,255,255,.7)', 1.2, 6); ctx.restore(); }
     ell(ctx, c.x, c.y - 87, 6, 6, '#ffd21f', 2.5);
   }
-  // stars + hearts
-  for (const st of lv.stars) {
-    if (st.taken || st.x < x0 || st.x > x1) continue;
-    drawStar(st.x, st.y + Math.sin(t * 3 + st.ph) * 3, t + st.ph, 1);
-  }
-  for (const st of S.loose) {
-    if (st.t > 5 && Math.floor(st.t * 12) % 2) continue;
-    drawStar(st.x, st.y, t * 2, 0.85);
-  }
+  // extra-life hearts: big, glowing and bobbing so they are easy to spot
   for (const hh of lv.hearts) {
     if (hh.taken || hh.x < x0 || hh.x > x1) continue;
-    const s = 1.5 + Math.sin(t * 5) * 0.1;
-    heartPath(ctx, hh.x, hh.y + 2, s); ctx.fillStyle = '#ff4d6d'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    const y = hh.y + Math.sin(t * 2.5 + hh.ph) * 5, pulse = Math.sin(t * 5 + hh.ph);
+    ctx.globalAlpha = 0.35 + pulse * 0.1; ell(ctx, hh.x, y - 2, 30 + pulse * 3, 30 + pulse * 3, '#fff3a8', 0); ctx.globalAlpha = 1;
+    heartPath(ctx, hh.x, y + 4, 1.9 + pulse * 0.08); ctx.fillStyle = '#ff4d6d'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ell(ctx, hh.x - 7, y - 8, 4, 3, 'rgba(255,255,255,.85)', 0);
+    if (Math.floor(t * 3 + hh.ph) % 3 === 0) { starPath(ctx, hh.x + 18, y - 16, 5, 2); ctx.fillStyle = '#fff'; ctx.fill(); }
   }
   // enemies
   for (const e of lv.enemies) if (!e.gone && e.x > x0 && e.x < x1) drawEnemy(ctx, e, e.t);
@@ -1324,6 +1351,7 @@ function drawWorld() {
   const b = S.boss;
   if (b && b.state !== 'wait') {
     if (b.state === 'caught') line(ctx, b.x, S.camY - 20, b.x + b.dx, b.y - 60, 3, '#fff');
+    b.shield = bossShielded();
     drawBoss(ctx, b, t, S.p ? S.p.x : b.x, lv.boss);
   }
   // player
@@ -1380,13 +1408,6 @@ function drawWorld() {
     const bx = viewW / 2 - bw / 2, by = 62;
     for (let i = 0; i < b.max; i++) ell(ctx, bx + 15 + i * 30, by, 11, 11, i < b.hp ? '#7b3fbf' : '#bbb', 3);
   }
-}
-function drawStar(x, y, t, s) {
-  const sx = Math.cos(t * 2.5);
-  ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.25, Math.abs(sx)) * s, s);
-  starPath(ctx, 0, 0, 14, 6.5); ctx.fillStyle = sx > 0 ? '#ffd21f' : '#ffb703'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.restore();
 }
 
 function render() {

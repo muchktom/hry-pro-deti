@@ -1,5 +1,5 @@
 'use strict';
-// Bleskík a kamarádi – 2D skákačka. Plain canvas, no libraries.
+// Blesk a kamarádi – 2D skákačka. Plain canvas, no libraries.
 (() => {
 const INK = '#1d1b2c';
 const G = 2000;          // gravity, px/s²
@@ -22,20 +22,40 @@ const THEMES = [
 // ---------- DOM ----------
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
-let W = 0, H = 0, DPR = 1, scale = 1, viewW = 0, viewH = 0;
+let W = 0, H = 0, DPR = 1, scale = 1, viewW = 0, viewH = 0, rotated = false;
 let isTouch = matchMedia('(pointer: coarse)').matches;
 if (isTouch) document.body.classList.add('touch');
 
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
+  const iw = window.innerWidth, ih = window.innerHeight;
+  // Portrait on a touch device (e.g. rotation lock on, or iPhone): render the game rotated by 90°.
+  rotated = isTouch && ih > iw;
+  document.body.classList.toggle('rot', rotated);
+  W = rotated ? ih : iw; H = rotated ? iw : ih;
+  const rs = document.documentElement.style;
+  rs.setProperty('--rw', W + 'px'); rs.setProperty('--rh', H + 'px');
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   scale = Math.min(H / 450, W / 620);
   viewW = W / scale; viewH = H / scale;
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 150));
 resize();
+
+// Android: go fullscreen and lock landscape, so the phone really turns. Silently ignored where unsupported (iPhone).
+function tryLandscape() {
+  if (!isTouch || !rotated) return;
+  const el = document.documentElement;
+  const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!fs || document.fullscreenElement) return;
+  try {
+    Promise.resolve(fs.call(el, { navigationUI: 'hide' }))
+      .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+      .catch(() => {});
+  } catch (e) { /* not allowed – the rotated layout still works */ }
+}
 
 // ---------- Sound ----------
 let AC = null, muted = false;
@@ -108,7 +128,11 @@ function lrUpdate() {
   padLR.children[0].classList.toggle('on', l);
   padLR.children[1].classList.toggle('on', r);
 }
-function lrDir(e) { const b = padLR.getBoundingClientRect(); return e.clientX < b.left + b.width / 2 ? -1 : 1; }
+function lrDir(e) {
+  const b = padLR.getBoundingClientRect();
+  // when rotated, the pad's left→right runs down the physical screen
+  return rotated ? (e.clientY < b.top + b.height / 2 ? -1 : 1) : (e.clientX < b.left + b.width / 2 ? -1 : 1);
+}
 padLR.addEventListener('pointerdown', e => { e.preventDefault(); audio(); padLR.setPointerCapture(e.pointerId); lrPointers.set(e.pointerId, lrDir(e)); lrUpdate(); });
 padLR.addEventListener('pointermove', e => { if (lrPointers.has(e.pointerId)) { lrPointers.set(e.pointerId, lrDir(e)); lrUpdate(); } });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) padLR.addEventListener(ev, e => { lrPointers.delete(e.pointerId); lrUpdate(); });
@@ -121,7 +145,7 @@ padJump.addEventListener('pointerdown', e => {
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) padJump.addEventListener(ev, e => {
   jumpPointers.delete(e.pointerId); touch.jump = jumpPointers.size > 0; padJump.classList.toggle('on', touch.jump);
 });
-addEventListener('touchstart', () => { if (!isTouch) { isTouch = true; document.body.classList.add('touch'); } }, { passive: true });
+addEventListener('touchstart', () => { if (!isTouch) { isTouch = true; document.body.classList.add('touch'); resize(); } }, { passive: true });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Helpers ----------
@@ -287,7 +311,7 @@ function enemyBox(e) {
 }
 const ENEMY_SIZE = { brouk: { w: 44, h: 36 }, krab: { w: 52, h: 34 }, vcela: { w: 40, h: 30 }, cervik: { w: 34, h: 44 } };
 
-// ---------- Drawing: boss (Doktor Brejloun in his hover pod) ----------
+// ---------- Drawing: boss (Doktor Robot in his hover pod) ----------
 function drawBoss(c, b, t, lookX) {
   c.save(); c.translate(b.x, b.y);
   c.lineJoin = 'round'; c.lineCap = 'round';
@@ -418,6 +442,7 @@ function newBoss(n) { return { x: 0, y: -400, hp: 3 + n, max: 3 + n, state: 'wai
 
 function startGame(i) {
   audio();
+  tryLandscape();
   S.heroIdx = i; S.hero = HEROES[i];
   S.hearts = 3; S.total = 0; S.lifeStars = 0;
   startLevel(0);
@@ -479,7 +504,7 @@ function showEnd(kind) {
     S.total += S.stars;
     const last = S.level >= THEMES.length - 1;
     $('endTitle').textContent = last ? 'Hurá! Vyhráno!' : 'Hurá!';
-    $('endText').textContent = last ? `Doktor Brejloun utekl! ⭐ ${S.total}` : `Úroveň ${S.level + 1} hotová! ⭐ ${S.stars}`;
+    $('endText').textContent = last ? `Doktor Robot utekl! ⭐ ${S.total}` : `Úroveň ${S.level + 1} hotová! ⭐ ${S.stars}`;
     $('endPrimary').textContent = last ? '↻ Hrát znovu' : 'Další úroveň ▶';
     pic.setTransform(1.8, 0, 0, 1.8, 0, 0);
     for (let i = 0; i < 3; i++) { pic.save(); pic.translate(20 + i * 42, 18); starPath(pic, 0, 0, 13, 6); pic.fillStyle = '#ffd21f'; pic.fill(); pic.lineWidth = 2.5; pic.strokeStyle = INK; pic.stroke(); pic.restore(); }
@@ -634,7 +659,7 @@ function updPlayer(dt) {
   if (!S.locked && !S.boss.done && p.x > lv.arenaX0 + 170) {
     S.locked = true; S.cp = { x: lv.arenaX0 + 120, y: GROUND };
     Object.assign(S.boss, { state: 'enter', t: 0, x: lv.arenaX1 + 200, y: GROUND - 420 });
-    banner('Doktor Brejloun!');
+    banner('Doktor Robot!');
   }
 }
 
@@ -810,7 +835,7 @@ function drawBackground(th) {
   if (th.kind === 'noc') {
     ctx.fillStyle = '#fff';
     for (let i = 0; i < 60; i++) {
-      const sx = ((i * 137.5 - S.camX * 0.05) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20, sy = (i * 71) % (gS * 0.7);
+      const sx = ((i * 137.5 - S.camX * 0.05) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20, sy = (i * 71) % (viewH * 0.6);
       const tw = 1 + Math.sin(t * 2 + i) * 0.6;
       ctx.fillRect(sx, sy, tw * 1.6, tw * 1.6);
     }

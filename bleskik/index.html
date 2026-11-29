@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bleskík a kamarádi</title>
+<title>Blesk a kamarádi</title>
 <meta name="theme-color" content="#2f7bff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,9 +13,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
+<div id="root">
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
@@ -36,15 +37,14 @@
 
 <section id="menu" class="overlay">
   <div class="panel">
-    <h1>Bleskík a kamarádi</h1>
+    <h1>Blesk a kamarádi</h1>
     <p class="ask">Za koho chceš hrát?</p>
     <div class="cards">
-      <button class="card" data-hero="0" data-focus><canvas width="150" height="130"></canvas><b>Bleskík</b><span>Nejrychlejší</span></button>
-      <button class="card" data-hero="1"><canvas width="150" height="130"></canvas><b>Uhlík</b><span>Skáče nejvýš</span></button>
-      <button class="card" data-hero="2"><canvas width="150" height="130"></canvas><b>Pampeliška</b><span>Umí plachtit</span></button>
+      <button class="card" data-hero="0" data-focus><canvas width="150" height="130"></canvas><b>Blesk</b><span>Nejrychlejší</span></button>
+      <button class="card" data-hero="1"><canvas width="150" height="130"></canvas><b>Stín</b><span>Skáče nejvýš</span></button>
+      <button class="card" data-hero="2"><canvas width="150" height="130"></canvas><b>Vánek</b><span>Umí plachtit</span></button>
     </div>
-    <p class="keys">Skoč na roboty Doktora Brejlouna!<br><kbd>←</kbd> <kbd>→</kbd> běh &nbsp; <kbd>mezerník</kbd> skok</p>
-    <p class="rotate">Otoč telefon na šířku 📱↻</p>
+    <p class="keys">Skoč na roboty Doktora Robota!<br><kbd>←</kbd> <kbd>→</kbd> běh &nbsp; <kbd>mezerník</kbd> skok</p>
     <a class="allgames" href="../">← Všechny hry</a>
   </div>
 </section>
@@ -69,7 +69,8 @@
     <a class="allgames" href="../">← Všechny hry</a>
   </div>
 </section>
+</div>
 
-<script src="js/game.js?v=1"></script>
+<script src="js/game.js?v=3"></script>
 </body>
 </html>
