@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1f5a"/>
+      <stop offset="1" stop-color="#6a3fa8"/>
+    </linearGradient>
+    <clipPath id="head"><circle cx="256" cy="276" r="170"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- element gems around -->
+  <g stroke="#1d1b2c" stroke-width="10" stroke-linejoin="round">
+    <polygon points="92,52 124,88 92,128 60,88" fill="#ffd21f"/>
+    <polygon points="420,52 452,88 420,128 388,88" fill="#2f9bff"/>
+    <polygon points="70,380 98,412 70,446 42,412" fill="#43c443"/>
+    <polygon points="442,380 470,412 442,446 414,412" fill="#b06cf0"/>
+  </g>
+  <!-- headband tails -->
+  <path d="M110 236 Q60 220 40 270" fill="none" stroke="#1d1b2c" stroke-width="40" stroke-linecap="round"/>
+  <path d="M110 236 Q60 220 40 270" fill="none" stroke="#b84a00" stroke-width="22" stroke-linecap="round"/>
+  <path d="M112 270 Q70 290 64 336" fill="none" stroke="#1d1b2c" stroke-width="36" stroke-linecap="round"/>
+  <path d="M112 270 Q70 290 64 336" fill="none" stroke="#b84a00" stroke-width="18" stroke-linecap="round"/>
+  <!-- hood -->
+  <circle cx="256" cy="276" r="170" fill="#ff7a1a"/>
+  <g clip-path="url(#head)">
+    <rect x="60" y="150" width="400" height="26" fill="#b84a00"/>
+    <rect x="128" y="196" width="280" height="112" rx="56" fill="#ffd9b0" stroke="#1d1b2c" stroke-width="12"/>
+  </g>
+  <circle cx="256" cy="276" r="170" fill="none" stroke="#1d1b2c" stroke-width="14"/>
+  <!-- eyes and brows -->
+  <ellipse cx="214" cy="254" rx="20" ry="28" fill="#1d1b2c"/>
+  <ellipse cx="320" cy="254" rx="20" ry="28" fill="#1d1b2c"/>
+  <circle cx="220" cy="244" r="7" fill="#fff"/>
+  <circle cx="326" cy="244" r="7" fill="#fff"/>
+  <path d="M180 214 L240 222 M294 222 L354 214" stroke="#1d1b2c" stroke-width="12" stroke-linecap="round"/>
+  <!-- flame emblem -->
+  <path d="M256 440 C214 440 210 400 232 378 C236 392 244 396 246 388 C240 368 252 352 260 344 C276 368 300 382 290 414 C284 432 272 440 256 440 Z" fill="#ffe14d" stroke="#1d1b2c" stroke-width="10" stroke-linejoin="round"/>
+</svg>
