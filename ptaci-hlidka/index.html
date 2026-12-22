@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ptačí hlídka</title>
+<meta name="theme-color" content="#2f9be8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<div id="root">
+<canvas id="game"></canvas>
+
+<div id="baseBar" class="corner left hidden">
+  <a class="cbtn faint" href="../" aria-label="Všechny hry">🏠</a>
+  <button class="cbtn sndBtn" data-short="1" aria-label="Zvuk"></button>
+</div>
+<button id="btnBack" class="cbtn corner left hidden" aria-label="Zpět na základnu">⬅</button>
+<button id="btnPause" class="cbtn corner right hidden" aria-label="Pauza">⏸</button>
+
+<section id="title" class="overlay">
+  <div class="panel">
+    <h1>Ptačí hlídka</h1>
+    <canvas id="titlePic" width="360" height="120"></canvas>
+    <p class="sub">Zachraňuj zvířátka s ptačími kadety!</p>
+    <button class="big" id="btnPlay">▶ Hrát</button>
+    <button class="big alt sndBtn"></button>
+    <a class="allgames" href="../">← Všechny hry</a>
+  </div>
+</section>
+
+<section id="pause" class="overlay hidden">
+  <div class="panel">
+    <h2>Pauza</h2>
+    <button class="big" id="btnResume">▶ Hrát dál</button>
+    <button class="big alt sndBtn"></button>
+    <button class="big alt" id="btnToBase">Na základnu</button>
+    <a class="allgames" href="../">← Všechny hry</a>
+  </div>
+</section>
+
+<section id="done" class="overlay hidden">
+  <div class="panel">
+    <h2 id="doneTitle">Zachráněno!</h2>
+    <canvas id="donePic" width="260" height="150"></canvas>
+    <p id="doneText"></p>
+    <p class="stars"><span class="star">★</span> <span id="doneStars">0</span></p>
+    <div class="row">
+      <button class="big" id="btnNext">▶ Další mise</button>
+      <button class="big alt" id="btnHome">Na základnu</button>
+    </div>
+    <a class="allgames" href="../">← Všechny hry</a>
+  </div>
+</section>
+</div>
+
+<script src="js/draw.js?v=1"></script>
+<script src="js/game.js?v=1"></script>
+</body>
+</html>
